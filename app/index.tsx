@@ -134,6 +134,17 @@ export default function TankMonitorScreen() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const lastAlertedFull = useRef(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const alarmEnabledRef = useRef(alarmEnabled);
+  const deviceIpRef = useRef(deviceIp);
+  const isFetchingRef = useRef(false);
+
+  useEffect(() => {
+    alarmEnabledRef.current = alarmEnabled;
+  }, [alarmEnabled]);
+
+  useEffect(() => {
+    deviceIpRef.current = deviceIp;
+  }, [deviceIp]);
 
   const pulseAnim = useSharedValue(1);
   const fadeAnim = useSharedValue(0);
@@ -160,16 +171,21 @@ export default function TankMonitorScreen() {
   };
 
   const fetchTankData = useCallback(async (showRefreshing = false) => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+
     if (showRefreshing) {
       setIsRefreshing(true);
       refreshSpin.value = withTiming(refreshSpin.value + 360, { duration: 800 });
     }
 
+    const ip = deviceIpRef.current;
+
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000);
+      const timeout = setTimeout(() => controller.abort(), 8000);
 
-      const response = await fetch(`http://${deviceIp}/level`, {
+      const response = await fetch(`http://${ip}/level`, {
         signal: controller.signal,
       });
       clearTimeout(timeout);
@@ -181,7 +197,7 @@ export default function TankMonitorScreen() {
       setIsOffline(false);
       setLastUpdated(new Date());
 
-      if (data.percent > 80 && alarmEnabled && !lastAlertedFull.current) {
+      if (data.percent > 80 && alarmEnabledRef.current && !lastAlertedFull.current) {
         lastAlertedFull.current = true;
         if (Platform.OS !== "web") {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -204,12 +220,12 @@ export default function TankMonitorScreen() {
       }
     } catch {
       setIsOffline(true);
-      setTankData(null);
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
+      isFetchingRef.current = false;
     }
-  }, [deviceIp, alarmEnabled]);
+  }, []);
 
   useEffect(() => {
     fetchTankData();
@@ -217,7 +233,7 @@ export default function TankMonitorScreen() {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [fetchTankData]);
+  }, []);
 
   const handleRefresh = () => {
     if (Platform.OS !== "web") {
