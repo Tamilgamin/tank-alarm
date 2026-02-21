@@ -68,3 +68,8 @@ task = "shell.exec"
 args = "npm run expo:dev"
 waitForPort = 8081
 ensurePreviewReachable = "/status"
+
+[userenv]
+
+[userenv.shared]
+EXPO_PUBLIC_DOMAIN = "1fa64c87-a751-4d94-9eb7-02fe0501c267-00-1xeacswdhsn0q.worf.replit.dev"

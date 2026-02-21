@@ -110,9 +110,16 @@ function CircularProgress({
 }
 
 function getWsUrl(): string {
+  if (Platform.OS === "web" && typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host === "localhost" || host === "127.0.0.1") {
+      return "ws://localhost:5000/ws/tank";
+    }
+  }
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
   if (!domain) return "ws://localhost:5000/ws/tank";
-  return `wss://${domain}/ws/tank`;
+  const cleanDomain = domain.replace(/:.*$/, "");
+  return `wss://${cleanDomain}/ws/tank`;
 }
 
 export default function TankMonitorScreen() {
